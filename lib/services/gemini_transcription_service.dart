@@ -35,10 +35,11 @@ class InvalidApiKeyException extends TranscriptionException {
 }
 
 class QuotaExceededException extends TranscriptionException {
-  const QuotaExceededException()
+  QuotaExceededException([String? detail])
       : super(
           'Limite gratuito do Gemini foi atingido por hoje. Tente '
-          'novamente mais tarde.',
+          'novamente mais tarde.'
+          '${_detailSuffix(detail)}',
         );
 }
 
@@ -48,8 +49,18 @@ class NoInternetException extends TranscriptionException {
 }
 
 class TranscriptionFailedException extends TranscriptionException {
-  const TranscriptionFailedException()
-      : super('Não foi possível processar o áudio agora. Tente novamente.');
+  TranscriptionFailedException([String? detail])
+      : super(
+          'Não foi possível processar o áudio agora. Tente novamente.'
+          '${_detailSuffix(detail)}',
+        );
+}
+
+/// Anexa o detalhe original da API (quando houver) à mensagem amigável,
+/// pra o usuário conseguir ver o motivo real do erro, não só o rótulo.
+String _detailSuffix(String? detail) {
+  if (detail == null || detail.trim().isEmpty) return '';
+  return '\n\nDetalhe: ${detail.trim()}';
 }
 
 /// Assinatura da chamada real ao Gemini — isolada para permitir troca por um
@@ -112,22 +123,22 @@ class GeminiTranscriptionService {
 
       final text = response.text?.trim();
       if (text == null || text.isEmpty) {
-        throw const TranscriptionFailedException();
+        throw TranscriptionFailedException();
       }
       return text;
     } on InvalidApiKey {
       throw const InvalidApiKeyException();
     } on ServerException catch (e) {
       if (_looksLikeQuotaError(e.message)) {
-        throw const QuotaExceededException();
+        throw QuotaExceededException(e.message);
       }
-      throw const TranscriptionFailedException();
+      throw TranscriptionFailedException(e.message);
     } on SocketException {
       throw const NoInternetException();
     } on http.ClientException {
       throw const NoInternetException();
-    } on GenerativeAIException {
-      throw const TranscriptionFailedException();
+    } on GenerativeAIException catch (e) {
+      throw TranscriptionFailedException(e.message);
     }
   }
 

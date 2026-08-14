@@ -196,7 +196,7 @@ void main() {
       transcriptionService: _fakeService(() async {
         callCount++;
         if (callCount == 1) return _successResponse('Resumo\nOriginal.');
-        throw const QuotaExceededException();
+        throw QuotaExceededException();
       }),
       noteRepository: NoteRepository(),
     );
