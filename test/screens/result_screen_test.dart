@@ -190,7 +190,7 @@ void main() {
     ),
     (
       description: 'quota excedida',
-      exception: const QuotaExceededException(),
+      exception: QuotaExceededException(),
       expectedText: 'Limite gratuito do Gemini',
     ),
   ]) {

@@ -109,11 +109,18 @@ void main() {
 
     await expectLater(
       service.transcribeAndStructure(audioFile: audioFile),
-      throwsA(isA<QuotaExceededException>()),
+      throwsA(
+        isA<QuotaExceededException>().having(
+          (e) => e.message,
+          'message',
+          contains('RESOURCE_EXHAUSTED'),
+        ),
+      ),
     );
   });
 
-  test('erro de servidor sem relação com quota vira TranscriptionFailedException', () async {
+  test('erro de servidor sem relação com quota vira TranscriptionFailedException '
+      'com o detalhe original da API', () async {
     final service = GeminiTranscriptionService(
       apiKeyRepository: _FakeApiKeyRepository('chave-valida'),
       generateContent: ({required apiKey, required model, required prompt}) {
@@ -123,7 +130,13 @@ void main() {
 
     await expectLater(
       service.transcribeAndStructure(audioFile: audioFile),
-      throwsA(isA<TranscriptionFailedException>()),
+      throwsA(
+        isA<TranscriptionFailedException>().having(
+          (e) => e.message,
+          'message',
+          contains('Internal error'),
+        ),
+      ),
     );
   });
 
